@@ -325,6 +325,25 @@ def _filtrar_alumnos(args, paginar=False):
     return alumnos, None
 
 
+def _columnas_visibles_alumnos(args):
+    """Determina qué columnas opcionales mostrar según los filtros activos."""
+    estado_presente = "estado" in args
+    estado_valor = (args.get("estado") or "").strip()
+    columnas = {
+        "id": bool((args.get("id_alumno") or "").strip()),
+        "edad": bool((args.get("edad") or "").strip()),
+        "posicion": bool((args.get("posicion") or "").strip()),
+        "turno": bool((args.get("turno") or "").strip()),
+        "beca": bool((args.get("beca") or "").strip()),
+        "sexo": bool((args.get("sexo") or "").strip()),
+        "estado": estado_presente and estado_valor != "Activo",
+        "campeonatos": bool((args.get("id_campeonato") or "").strip()),
+        "equipos": bool((args.get("id_equipo") or "").strip()),
+    }
+    total = 6 + sum(1 for activa in columnas.values() if activa)
+    return columnas, total
+
+
 def _filtros_contexto():
     return dict(
         categorias=Categoria.query.order_by(Categoria.nombre).all(),
@@ -338,8 +357,10 @@ def _filtros_contexto():
 @bp.route("/")
 def listar():
     alumnos, paginacion = _filtrar_alumnos(request.args, paginar=True)
+    columnas, total_columnas = _columnas_visibles_alumnos(request.args)
     contexto = dict(
         alumnos=alumnos, paginacion=paginacion,
+        columnas=columnas, total_columnas=total_columnas,
         base_paginacion=urlencode([
             (clave, valor) for clave, valores in request.args.lists()
             if clave != "page" for valor in valores

@@ -15,7 +15,7 @@
 </div>
 
 <form id="form-filtros" hx-get="{{ url_for('alumnos.listar') }}" hx-target="#tabla-alumnos"
-      hx-trigger="change, keyup changed delay:400ms from:input[type=text]" class="card alumnos-filterbar mb-3">
+      hx-trigger="change, keyup changed delay:400ms from:input[type=text], keyup changed delay:400ms from:input[type=number]" class="card alumnos-filterbar mb-3">
     <div class="filterbar-title"><span><i class="bi bi-funnel"></i> Filtros del listado</span><a href="{{ url_for('alumnos.listar') }}">Limpiar</a></div>
     <div class="filter-grid">
         <div class="filter-field"><label>ID interno</label><input type="number" min="1" class="form-control form-control-sm" name="id_alumno" value="{{ filtros.get('id_alumno','') }}" placeholder="Ej. 137"></div>
@@ -65,34 +65,28 @@
 
 <script>
 function compartirAlumnosListado() {
-    const filas = document.querySelectorAll('#tabla-alumnos table tbody tr');
+    const filas = document.querySelectorAll('#tabla-alumnos table tbody tr[data-alumno-json]');
     const alumnos = [];
 
     filas.forEach(fila => {
-        const celdas = fila.querySelectorAll('td');
-        if (celdas.length < 13) return;
-
-        const id = celdas[0].textContent.trim();
-        const nombre = celdas[2].textContent.trim();
-        const apellido = celdas[3].textContent.trim();
-        const categoria = celdas[4].textContent.trim();
-        const edad = celdas[5].textContent.trim();
-        const posicion = celdas[6].textContent.trim();
-        const turno = celdas[7].textContent.trim();
-        const estadoMensualidad = celdas[11].textContent.trim();
-
-        if (nombre && apellido) {
-            let detalles = [];
-            if (categoria && categoria !== '—') detalles.push(`Cat: ${categoria}`);
-            if (edad) detalles.push(`${edad} años`);
-            if (posicion && posicion !== '—') detalles.push(posicion);
-            if (turno && turno !== '—') detalles.push(turno);
-            if (estadoMensualidad) detalles.push(`Pago: ${estadoMensualidad}`);
-
-            let linea = `${nombre} ${apellido}`;
-            if (detalles.length) linea += ` (${detalles.join(' · ')})`;
-            alumnos.push(linea);
+        let data = null;
+        try {
+            data = JSON.parse(fila.getAttribute('data-alumno-json'));
+        } catch (_) {
+            return;
         }
+        if (!data || !data.nombre) return;
+
+        const detalles = [];
+        if (data.categoria) detalles.push(`Cat: ${data.categoria}`);
+        if (data.edad) detalles.push(`${data.edad} años`);
+        if (data.posicion) detalles.push(data.posicion);
+        if (data.turno) detalles.push(data.turno);
+        if (data.estado_mensualidad) detalles.push(`Pago: ${data.estado_mensualidad}`);
+
+        let linea = data.nombre;
+        if (detalles.length) linea += ` (${detalles.join(' · ')})`;
+        alumnos.push(linea);
     });
 
     if (alumnos.length === 0) {
