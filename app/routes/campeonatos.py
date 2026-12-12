@@ -20,6 +20,8 @@ from app.utils.validacion import (
 )
 from app.utils.personalizacion import configuracion_y_logo
 from sqlalchemy import case
+from werkzeug.utils import secure_filename
+from app.utils.tiempo import hoy_bolivia
 
 bp = Blueprint("campeonatos", __name__, url_prefix="/campeonatos")
 
@@ -1150,12 +1152,12 @@ def exportar_resumen_pdf(id_campeonato):
     campeonato = Campeonato.query.get_or_404(id_campeonato)
     encabezados, filas = _datos_fixture_campeonato(campeonato)
     buffer = generar_tabla_pdf(
-        f"Campeonato {campeonato.nombre}", encabezados, filas,
+        f"Resumen del campeonato - {campeonato.nombre}", encabezados, filas,
         orientacion="horizontal", tamano_pagina="carta", tamano_letra=8,
-        logo_path=_logo_reporte(),
+        logo_path=_logo_reporte(), unidad="Partidos",
     )
     return enviar_buffer(
-        buffer, "campeonatos", f"campeonato-{id_campeonato}.pdf",
+        buffer, "campeonatos", f"resumen-{secure_filename(campeonato.nombre) or id_campeonato}-{hoy_bolivia()}.pdf",
         "application/pdf",
     )
 
@@ -1181,10 +1183,10 @@ def exportar_fixture_pdf(id_campeonato):
     buffer = generar_tabla_pdf(
         f"Fixture - {campeonato.nombre}", encabezados, filas,
         orientacion="horizontal", tamano_pagina="carta", tamano_letra=8,
-        logo_path=_logo_reporte(),
+        logo_path=_logo_reporte(), unidad="Partidos",
     )
     return enviar_buffer(
-        buffer, "campeonatos", f"fixture-campeonato-{id_campeonato}.pdf",
+        buffer, "campeonatos", f"fixture-{secure_filename(campeonato.nombre) or id_campeonato}-{hoy_bolivia()}.pdf",
         "application/pdf",
     )
 
@@ -1210,10 +1212,10 @@ def exportar_posiciones_pdf(id_campeonato):
     buffer = generar_tabla_pdf(
         f"Tabla de posiciones - {campeonato.nombre}", encabezados, filas,
         orientacion="horizontal", tamano_pagina="carta", tamano_letra=9,
-        logo_path=_logo_reporte(),
+        logo_path=_logo_reporte(), unidad="Equipos",
     )
     return enviar_buffer(
-        buffer, "campeonatos", f"posiciones-campeonato-{id_campeonato}.pdf",
+        buffer, "campeonatos", f"posiciones-{secure_filename(campeonato.nombre) or id_campeonato}-{hoy_bolivia()}.pdf",
         "application/pdf",
     )
 

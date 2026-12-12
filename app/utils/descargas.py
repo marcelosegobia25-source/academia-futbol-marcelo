@@ -37,12 +37,22 @@ def _carpeta_categoria(categoria):
     return destino
 
 
+def _ruta_escritura(destino):
+    """Usa rutas extendidas cuando el temporal puede superar MAX_PATH."""
+    ruta = str(destino)
+    if os.name != "nt" or len(ruta) < 248:
+        return destino
+    if ruta.startswith("\\\\"):
+        return Path("\\\\?\\UNC\\" + ruta[2:])
+    return Path("\\\\?\\" + ruta)
+
+
 def _destino_disponible(carpeta, nombre):
     nombre_seguro = secure_filename(nombre)
     if not nombre_seguro:
         raise ValueError("El nombre de descarga no es válido.")
     destino = carpeta / nombre_seguro
-    if not destino.exists():
+    if not _ruta_escritura(destino).exists():
         return destino
     marca = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     return carpeta / f"{destino.stem}_{marca}{destino.suffix}"
@@ -52,11 +62,12 @@ def guardar_buffer(buffer, categoria, nombre):
     destino = _destino_disponible(_carpeta_categoria(categoria), nombre)
     posicion = buffer.tell()
     buffer.seek(0)
-    temporal = destino.with_suffix(destino.suffix + ".tmp")
+    destino_escritura = _ruta_escritura(destino)
+    temporal = destino_escritura.with_suffix(destino.suffix + ".tmp")
     try:
         with temporal.open("wb") as archivo:
             shutil.copyfileobj(buffer, archivo)
-        os.replace(temporal, destino)
+        os.replace(temporal, destino_escritura)
     finally:
         temporal.unlink(missing_ok=True)
         buffer.seek(posicion)

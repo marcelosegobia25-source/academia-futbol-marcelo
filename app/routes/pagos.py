@@ -590,9 +590,9 @@ def exportar_pdf():
     logo_path = logo_configurado if request.args.get("incluir_escudo") else None
     buffer = generar_tabla_pdf(
         titulo, encabezados, filas, orientacion="vertical",
-        tamano_pagina="carta", tamano_letra=12, logo_path=logo_path,
+        tamano_pagina="carta", tamano_letra=10, logo_path=logo_path, unidad="Pagos",
     )
-    nombre = f"{nombre_base}.pdf"
+    nombre = f"{nombre_base}-{hoy_bolivia()}.pdf"
     return enviar_buffer(buffer, "reportes_pagos", nombre, "application/pdf")
 
 
@@ -621,10 +621,11 @@ def resumen_seis_meses_pdf():
     logo_path = logo_configurado if request.args.get("incluir_escudo") else None
     buffer = generar_tabla_pdf(
         titulo, encabezados, filas, orientacion="horizontal",
-        tamano_pagina="carta", tamano_letra=9, logo_path=logo_path,
+        tamano_pagina="carta", tamano_letra=9, logo_path=logo_path, unidad="Alumnos",
+        contexto=(f"Periodo: {meses[0]:%m/%Y} a {meses[-1]:%m/%Y}",),
     )
     return enviar_buffer(
-        buffer, "reportes_pagos", f"{nombre_base}.pdf", "application/pdf"
+        buffer, "reportes_pagos", f"{nombre_base}-{hoy_bolivia()}.pdf", "application/pdf"
     )
 
 

@@ -2,6 +2,8 @@ import calendar as cal_module
 from datetime import date, time, timedelta
 from flask import Blueprint, abort, render_template, request, redirect, url_for, flash, send_file, g
 
+from werkzeug.utils import secure_filename
+
 from app.extensions import db
 from app.models import (EventoAgenda, Campeonato, Entrenamiento, Categoria, Equipo, Lugar, Auditoria,
                         PersonalDeportivo, SesionEntrenamiento, AsistenciaEntrenamiento, Alumno, ConflictoAutorizado)
@@ -125,8 +127,12 @@ def asistencia_exportar(id_entrenamiento, formato):
     titulo = f"Asistencia {grupo} - {fecha.strftime('%d/%m/%Y')}"
     _, logo = configuracion_y_logo()
     if formato == "pdf":
-        archivo = generar_tabla_pdf(titulo, encabezados, filas, logo_path=logo)
-        return send_file(archivo, mimetype="application/pdf", as_attachment=True, download_name=f"asistencia_{fecha.isoformat()}.pdf")
+        archivo = generar_tabla_pdf(
+            f"Asistencia de entrenamiento - {grupo}", encabezados, filas, logo_path=logo,
+            orientacion="vertical", contexto=(f"Fecha de la sesión: {fecha:%d/%m/%Y}",),
+        )
+        nombre = f"asistencia-{secure_filename(grupo) or id_entrenamiento}-{fecha.isoformat()}.pdf"
+        return send_file(archivo, mimetype="application/pdf", as_attachment=True, download_name=nombre)
     archivo = exportar_tabla_excel(titulo, encabezados, filas, logo_path=logo)
     return send_file(archivo, mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", as_attachment=True, download_name=f"asistencia_{fecha.isoformat()}.xlsx")
 
@@ -353,7 +359,7 @@ def ver():
 
 @bp.route("/exportar-mensual.pdf")
 def exportar_mensual_pdf():
-    hoy = date.today()
+    hoy = hoy_bolivia()
     anio = request.args.get("anio", type=int, default=hoy.year)
     mes = request.args.get("mes", type=int, default=hoy.month)
     if not 1 <= mes <= 12 or not 2000 <= anio <= 2100:
@@ -378,7 +384,7 @@ def exportar_mensual_pdf():
 
 @bp.route("/exportar-semanal.pdf")
 def exportar_semanal_pdf():
-    hoy = date.today()
+    hoy = hoy_bolivia()
     try:
         fecha_referencia = fecha_iso(
             request.args.get("fecha") or hoy.isoformat(), "Fecha de la semana"

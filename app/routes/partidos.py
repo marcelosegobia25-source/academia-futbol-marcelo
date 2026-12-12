@@ -7,6 +7,7 @@ from app.models import Partido, Equipo, Categoria, Campeonato, ConflictoAutoriza
 from app.utils.conflictos_deportivos import detectar_conflictos, es_duplicado_partido
 from app.utils.pdf_tablas import generar_tabla_pdf
 from app.utils.descargas import enviar_buffer
+from app.utils.tiempo import hoy_bolivia
 from app.utils.validacion import (
     ErrorValidacion, entero, fecha_iso, hora_hm, texto_opcional, texto_requerido,
 )
@@ -105,8 +106,8 @@ def convocatoria_pdf():
         p.categoria.nombre, p.equipo.nombre, p.rival, p.cancha or "-",
         p.lugar_catalogo.google_maps_url if p.lugar_catalogo and p.lugar_catalogo.google_maps_url else "-",
     ] for p in partidos]
-    buffer = generar_tabla_pdf("Convocatoria de partidos", encabezados, filas)
-    nombre = f"convocatoria_{date.today().isoformat()}.pdf"
+    buffer = generar_tabla_pdf("Convocatoria de partidos", encabezados, filas, unidad="Partidos")
+    nombre = f"convocatoria-partidos-{hoy_bolivia()}.pdf"
     return enviar_buffer(buffer, "partidos", nombre, "application/pdf")
 
 

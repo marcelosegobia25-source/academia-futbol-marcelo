@@ -1,5 +1,6 @@
 import io
 from collections import defaultdict
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
@@ -7,8 +8,11 @@ from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
-    LongTable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
+    LongTable, Paragraph, TableStyle,
 )
+
+
+from app.utils.pdf_tablas import AZUL, documento_listado
 
 
 COLOR_TIPO = {
@@ -23,41 +27,21 @@ DIA_ES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domi
 def _texto_item(item):
     hora = item["hora"].strftime("%H:%M") if item.get("hora") else "Todo el día"
     lugar = f" - {item['lugar']}" if item.get("lugar") else ""
-    return f"<b>{hora}</b> | {item['texto']}{lugar}"
+    return f"<b>{hora}</b> | {escape(item['texto'] + lugar)}"
 
 
 def generar_calendario_pdf(titulo, inicio, fin, items, vista="mensual"):
     buffer = io.BytesIO()
     estilos = getSampleStyleSheet()
     pagina = landscape(A4) if vista == "mensual" else A4
-    doc = SimpleDocTemplate(
-        buffer, pagesize=pagina, topMargin=12 * mm, bottomMargin=12 * mm,
-        leftMargin=12 * mm, rightMargin=12 * mm,
-        title=titulo,
-    )
-    titulo_estilo = ParagraphStyle(
-        "TituloCalendario", parent=estilos["Title"], textColor=colors.HexColor("#173F32"),
-        fontSize=20, leading=24, spaceAfter=4 * mm,
-    )
-    subtitulo_estilo = ParagraphStyle(
-        "SubtituloCalendario", parent=estilos["BodyText"], textColor=colors.HexColor("#52605A"),
-        fontSize=9, leading=12, spaceAfter=5 * mm,
+    doc, elementos, ancho_util, dibujar_pagina = documento_listado(
+        buffer, pagina, titulo,
+        (f"Periodo: {inicio:%d/%m/%Y} al {fin:%d/%m/%Y}", f"Actividades: {len(items)}"),
     )
     celda_estilo = ParagraphStyle(
         "CeldaCalendario", parent=estilos["BodyText"], fontSize=6.7, leading=8.2,
         textColor=colors.HexColor("#26323F"), spaceAfter=1.2 * mm,
     )
-    dia_estilo = ParagraphStyle(
-        "DiaCalendario", parent=celda_estilo, fontName="Helvetica-Bold",
-        fontSize=9, leading=11, textColor=colors.HexColor("#173F32"),
-    )
-    elementos = [
-        Paragraph(titulo, titulo_estilo),
-        Paragraph(
-            f"Periodo: {inicio.strftime('%d/%m/%Y')} al {fin.strftime('%d/%m/%Y')}",
-            subtitulo_estilo,
-        ),
-    ]
     por_fecha = defaultdict(list)
     for item in items:
         por_fecha[item["fecha"]].append(item)
@@ -87,13 +71,13 @@ def generar_calendario_pdf(titulo, inicio, fin, items, vista="mensual"):
             fontName="Helvetica-Bold",
         )
         data = [[Paragraph(h, cabecera_estilo) for h in encabezados]]
-        data += [[Paragraph(str(valor).replace("\n", "<br/>"), celda_estilo) for valor in fila] for fila in filas]
+        data += [[Paragraph(escape(str(valor)).replace("\n", "<br/>"), celda_estilo) for valor in fila] for fila in filas]
         tabla = LongTable(
-            data, colWidths=[28 * mm, 19 * mm, 23 * mm, 57 * mm, 38 * mm, 32 * mm],
-            repeatRows=1,
+            data, colWidths=[ancho_util * peso / 197 for peso in (28, 19, 23, 57, 38, 32)],
+            repeatRows=1, hAlign="LEFT", splitInRow=1,
         )
         tabla.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#173F32")),
+            ("BACKGROUND", (0, 0), (-1, 0), AZUL),
             ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
             ("GRID", (0, 0), (-1, -1), .4, colors.HexColor("#BCC9C2")),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -127,22 +111,18 @@ def generar_calendario_pdf(titulo, inicio, fin, items, vista="mensual"):
                     fila.append("")
                     continue
                 partes = [f"<b>{fecha.day}</b>", "<br/>"]
-                for item in por_fecha.get(fecha, [])[:2]:
+                for item in por_fecha.get(fecha, []):
                     color = COLOR_TIPO.get(item["tipo"], "#52605A")
                     partes.append(f'<br/><font color="{color}">{_texto_item(item)}</font>')
-                restantes = len(por_fecha.get(fecha, [])) - 2
-                if restantes > 0:
-                    partes.append(f"<br/><br/>+ {restantes} actividades más")
                 fila.append(Paragraph("".join(partes), celda_estilo))
             data.append(fila)
-        alto_disponible = doc.height - 48 * mm
-        alto_fila = max(25 * mm, alto_disponible / max(len(semanas), 1))
-        tabla = Table(
-            data, colWidths=[doc.width / 7] * 7,
-            rowHeights=[9 * mm] + [alto_fila] * len(semanas),
+        tabla = LongTable(
+            data, colWidths=[ancho_util / 7] * 7,
+            minRowHeights=[9 * mm] + [20 * mm] * len(semanas),
+            repeatRows=1, hAlign="LEFT", splitInRow=1,
         )
         tabla.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#173F32")),
+            ("BACKGROUND", (0, 0), (-1, 0), AZUL),
             ("BACKGROUND", (0, 1), (-1, -1), colors.white),
             ("GRID", (0, 0), (-1, -1), .5, colors.HexColor("#AEBDB5")),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -153,7 +133,6 @@ def generar_calendario_pdf(titulo, inicio, fin, items, vista="mensual"):
         ]))
         elementos.append(tabla)
 
-    elementos.append(Spacer(1, 3 * mm))
-    doc.build(elementos)
+    doc.build(elementos, onFirstPage=dibujar_pagina, onLaterPages=dibujar_pagina)
     buffer.seek(0)
     return buffer

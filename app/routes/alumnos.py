@@ -736,9 +736,11 @@ def convocatoria_pdf(id_convocatoria):
 
     buffer = generar_tabla_pdf(
         titulo, encabezados, filas,
-        orientacion="vertical", tamano_pagina="carta", logo_path=logo
+        orientacion="vertical", tamano_pagina="carta", logo_path=logo,
+        unidad="Jugadores", contexto=(f"Fecha de convocatoria: {convocatoria.fecha:%d/%m/%Y}",),
     )
-    nombre = f"convocatoria_{convocatoria.categoria.nombre.replace(' ', '_')}_{convocatoria.fecha.isoformat()}.pdf"
+    nombre = secure_filename(f"convocatoria-{convocatoria.titulo}-{convocatoria.categoria.nombre}")[:120]
+    nombre = f"{nombre}-{convocatoria.fecha.isoformat()}.pdf"
     return enviar_buffer(buffer, "convocatorias", nombre, "application/pdf")
 
 
@@ -811,9 +813,9 @@ def exportar_pdf():
     logo_path = logo_configurado if request.args.get("incluir_escudo") else None
     buffer = generar_tabla_pdf(
         titulo, encabezados, filas, orientacion="vertical",
-        tamano_pagina="carta", tamano_letra=12, logo_path=logo_path,
+        tamano_pagina="carta", tamano_letra=10, logo_path=logo_path, unidad="Alumnos",
     )
-    nombre = f"{nombre_base}.pdf"
+    nombre = f"{nombre_base}-{hoy_bolivia()}.pdf"
     return enviar_buffer(buffer, "alumnos", nombre, "application/pdf")
 
 
