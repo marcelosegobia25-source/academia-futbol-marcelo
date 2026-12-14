@@ -2,7 +2,11 @@ def test_landing_page_publica(client):
     respuesta = client.get("/")
     assert respuesta.status_code == 200
     contenido = respuesta.data.decode("utf-8")
-    assert "Pasión, Disciplina" in contenido
+    assert "Tu juego empieza" in contenido
+    assert "Así se vive el entrenamiento" in contenido
+    for fase in ("tecnica", "equipo", "partido"):
+        assert f'aria-controls="panel-{fase}"' in contenido
+        assert f'id="panel-{fase}"' in contenido
     assert "Categorías Disponibles" in contenido
     assert "Horarios de Entrenamiento" in contenido
     assert "+100" in contenido

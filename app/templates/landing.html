@@ -9,7 +9,7 @@
     <!-- CSS Vendor local (carga instantánea) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=20261118_v9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=20261213_v10">
 
     <!-- Tipografía Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -100,22 +100,22 @@
                 </div>
 
                 <h1 class="lp-hero-title">
-                    Pasión, Disciplina &amp; <br>
-                    <span class="lp-hero-gradient">Formación Deportiva de Alto Nivel</span>
+                    Tu juego empieza <br>
+                    <span class="lp-hero-gradient">en la cancha</span>
                 </h1>
 
                 <p class="lp-hero-subtitle">
-                    {{ marca.eslogan or 'Formamos a niños y jóvenes mediante una metodología integral que potencia su técnica, capacidad táctica y valores fundamentales dentro y fuera del campo de juego.' }}
+                    {{ marca.eslogan or 'Encuentra tu categoría, ven a entrenar y aprende a jugar en equipo. Hay un lugar para cada etapa, desde el primer toque hasta el juego de competición.' }}
                 </p>
 
                 <div class="lp-hero-actions">
                     <a href="{{ wa_url_general }}" target="_blank" rel="noopener noreferrer" class="btn-lp-primary">
                         <i class="bi bi-whatsapp fs-5"></i>
-                        <span>Contactar por WhatsApp</span>
+                        <span>Consulta por tu primera práctica</span>
                     </a>
-                    <a href="#categorias" class="btn-lp-secondary">
-                        <i class="bi bi-grid-3x3-gap-fill text-cyan-light"></i>
-                        <span>Ver Categorías &amp; Horarios</span>
+                    <a href="#experiencia" class="btn-lp-secondary">
+                        <i class="bi bi-arrow-down text-cyan-light"></i>
+                        <span>Así se vive el entrenamiento</span>
                     </a>
                 </div>
 
@@ -159,6 +159,38 @@
                 </div>
             </div>
         </header>
+
+        <section class="lp-section lp-experiencia" id="experiencia" aria-labelledby="experiencia-titulo">
+            <div class="lp-container-fluid">
+                <div class="lp-section-header">
+                    <h2 class="lp-section-title" id="experiencia-titulo">Así se vive el entrenamiento</h2>
+                </div>
+                <div class="lp-experiencia-grid" data-experiencia>
+                    <div class="lp-experiencia-menu">
+                        <h3>Del primer toque al partido</h3>
+                        <div class="lp-experiencia-tabs" data-fases hidden aria-label="Etapas del entrenamiento">
+                            <button type="button" id="fase-tecnica" aria-controls="panel-tecnica">Técnica</button>
+                            <button type="button" id="fase-equipo" aria-controls="panel-equipo">Juego en equipo</button>
+                            <button type="button" id="fase-partido" aria-controls="panel-partido">Partido</button>
+                        </div>
+                        <a class="btn-lp-secondary" href="#categorias">Encuentra tu categoría <i class="bi bi-arrow-right"></i></a>
+                    </div>
+                    <div class="lp-experiencia-paneles">
+                        {% set fases = [
+                            ('tecnica', 'entrenamiento_conos.jpg', 'Domina el balón', 'Practica el control, la conducción y el pase con ejercicios adaptados a tu edad.'),
+                            ('equipo', 'equipo_tactica.jpg', 'Lee la jugada', 'Aprende a moverte sin balón, dar opciones de pase y coordinarte con tus compañeros.'),
+                            ('partido', 'jugadores_partido.jpg', 'Lleva lo aprendido al juego', 'Pon a prueba tus decisiones con el balón en movimiento y el equipo a tu lado.')
+                        ] %}
+                        {% for clave, imagen, titulo, descripcion in fases %}
+                        <article class="lp-fase-panel" id="panel-{{ clave }}" aria-labelledby="titulo-fase-{{ clave }}">
+                            <img src="{{ url_for('static', filename='img/landing/' ~ imagen) }}" loading="lazy" decoding="async" alt="">
+                            <div class="lp-fase-texto"><h3 id="titulo-fase-{{ clave }}">{{ titulo }}</h3><p>{{ descripcion }}</p></div>
+                        </article>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <!-- ================= CATEGORÍAS (FULL WIDTH GRID & COLOR ACCENTS) ================= -->
         <section class="lp-section lp-section-alt" id="categorias">
@@ -720,6 +752,49 @@
             }
         });
 
+        const fases = document.querySelector('[data-fases]');
+        const botonesFase = Array.from(fases.querySelectorAll('button'));
+        fases.setAttribute('role', 'tablist');
+        botonesFase.forEach((boton, indice) => {
+            boton.setAttribute('role', 'tab');
+            const panel = document.getElementById(boton.getAttribute('aria-controls'));
+            panel.setAttribute('role', 'tabpanel');
+            boton.addEventListener('click', () => seleccionarFase(indice));
+            boton.addEventListener('keydown', evento => {
+                const destinos = {
+                    ArrowRight: (indice + 1) % botonesFase.length,
+                    ArrowLeft: (indice + botonesFase.length - 1) % botonesFase.length,
+                    Home: 0,
+                    End: botonesFase.length - 1,
+                };
+                if (!Object.hasOwn(destinos, evento.key)) return;
+                evento.preventDefault();
+                seleccionarFase(destinos[evento.key]);
+                botonesFase[destinos[evento.key]].focus();
+            });
+        });
+        function seleccionarFase(indice) {
+            botonesFase.forEach((boton, i) => {
+                const activa = i === indice;
+                boton.setAttribute('aria-selected', activa);
+                boton.tabIndex = activa ? 0 : -1;
+                document.getElementById(boton.getAttribute('aria-controls')).hidden = !activa;
+            });
+        }
+        seleccionarFase(0);
+        fases.hidden = false;
+
+        if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const observer = new IntersectionObserver(entradas => {
+                entradas.forEach(entrada => {
+                    if (!entrada.isIntersecting) return;
+                    entrada.target.classList.add('lp-entrada');
+                    observer.unobserve(entrada.target);
+                });
+            }, { threshold: 0.15 });
+            document.querySelectorAll('.lp-section-header, .lp-experiencia-grid').forEach(elemento => observer.observe(elemento));
+        }
+
         // Smooth scroll para anclas
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function (e) {
@@ -727,7 +802,7 @@
                 if (target) {
                     e.preventDefault();
                     target.scrollIntoView({
-                        behavior: 'smooth',
+                        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
                         block: 'start'
                     });
                     // Cerrar el menú móvil si está abierto
