@@ -1346,32 +1346,21 @@ body.landing-body {
     outline-offset: 3px;
 }
 .lp-fase-panel {
-    display: grid;
-    position: relative;
-    align-content: end;
-    min-height: clamp(285px, 37vw, 460px);
     overflow: hidden;
-    isolation: isolate;
     border-radius: 1.25rem;
     border: 1px solid #425e69;
     background: #13242f;
     color: #fff;
 }
 .lp-fase-panel + .lp-fase-panel:not([hidden]) { margin-top: 1rem; }
-.lp-fase-panel img, .lp-fase-panel::after {
-    position: absolute;
+.lp-fase-panel img {
+    display: block;
     width: 100%;
-    height: 100%;
-    inset: 0;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
-    z-index: -2;
+    background: #0c1720;
 }
-.lp-fase-panel::after {
-    content: "";
-    z-index: -1;
-    background: linear-gradient(transparent 22%, rgba(8, 19, 27, .94) 96%);
-}
-.lp-fase-texto { padding: clamp(1rem, 4vw, 2.5rem); }
+.lp-fase-texto { padding: clamp(1rem, 2.5vw, 1.7rem); }
 .lp-fase-texto h3 { font-weight: 800; }
 .lp-fase-texto p { margin: 0; max-width: 45ch; }
 @keyframes lp-aparecer {

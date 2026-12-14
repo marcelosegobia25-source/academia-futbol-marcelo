@@ -9,7 +9,7 @@
     <!-- CSS Vendor local (carga instantánea) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=20261213_v10">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=20261213_v11">
 
     <!-- Tipografía Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -177,13 +177,13 @@
                     </div>
                     <div class="lp-experiencia-paneles">
                         {% set fases = [
-                            ('tecnica', 'entrenamiento_conos.jpg', 'Domina el balón', 'Practica el control, la conducción y el pase con ejercicios adaptados a tu edad.'),
-                            ('equipo', 'equipo_tactica.jpg', 'Lee la jugada', 'Aprende a moverte sin balón, dar opciones de pase y coordinarte con tus compañeros.'),
-                            ('partido', 'jugadores_partido.jpg', 'Lleva lo aprendido al juego', 'Pon a prueba tus decisiones con el balón en movimiento y el equipo a tu lado.')
+                            ('tecnica', 'tecnica-regate.webp', 'Jugador regateando el balón entre conos', 'Domina el balón', 'Practica el control, la conducción y el pase con ejercicios adaptados a tu edad.'),
+                            ('equipo', 'equipo-pase-tactico.webp', 'Pase entre compañeros con una flecha que marca su trayectoria', 'Lee la jugada', 'Aprende a moverte sin balón, dar opciones de pase y coordinarte con tus compañeros.'),
+                            ('partido', 'jugadores_partido.jpg', 'Jugadores durante un partido', 'Lleva lo aprendido al juego', 'Pon a prueba tus decisiones con el balón en movimiento y el equipo a tu lado.')
                         ] %}
-                        {% for clave, imagen, titulo, descripcion in fases %}
+                        {% for clave, imagen, alt_imagen, titulo, descripcion in fases %}
                         <article class="lp-fase-panel" id="panel-{{ clave }}" aria-labelledby="titulo-fase-{{ clave }}">
-                            <img src="{{ url_for('static', filename='img/landing/' ~ imagen) }}" loading="lazy" decoding="async" alt="">
+                            <img src="{{ url_for('static', filename='img/landing/' ~ imagen) }}" loading="lazy" decoding="async" alt="{{ alt_imagen }}">
                             <div class="lp-fase-texto"><h3 id="titulo-fase-{{ clave }}">{{ titulo }}</h3><p>{{ descripcion }}</p></div>
                         </article>
                         {% endfor %}
